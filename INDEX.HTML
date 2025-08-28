@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Foto Sederhana</title>
+    <!-- Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya font kustom */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Warna latar belakang gelap */
+            color: #e2e8f0; /* Warna teks terang */
+        }
+        .container {
+            max-width: 90%;
+        }
+        .file-input {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Kontainer utama -->
+    <div class="container mx-auto p-6 bg-gray-800 shadow-xl rounded-2xl border border-gray-700">
+        <h1 class="text-3xl font-bold mb-6 text-center text-teal-400">Editor Foto Sederhana</h1>
+
+        <!-- Area Unggah File -->
+        <div class="flex flex-col items-center justify-center mb-6">
+            <label for="imageUpload" class="cursor-pointer bg-teal-600 hover:bg-teal-700 text-white font-semibold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                <span id="upload-text">Pilih Gambar</span>
+            </label>
+            <input type="file" id="imageUpload" class="file-input" accept="image/*">
+        </div>
+
+        <!-- Area Tampilan Gambar -->
+        <div class="flex flex-col md:flex-row items-center md:items-start justify-center md:space-x-6">
+            <div id="image-container" class="relative w-full md:w-1/2 bg-gray-700 rounded-xl overflow-hidden mb-6 md:mb-0 shadow-inner border border-gray-600">
+                <canvas id="editorCanvas" class="w-full h-auto max-h-[70vh] rounded-xl"></canvas>
+            </div>
+            
+            <!-- Panel Kontrol -->
+            <div class="w-full md:w-1/2 flex flex-col items-center bg-gray-700 p-6 rounded-2xl shadow-lg border border-gray-600">
+                <h2 class="text-xl font-semibold mb-4 text-teal-400">Filter & Efek</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full">
+                    <!-- Tombol Filter -->
+                    <button class="filter-btn bg-gray-600 hover:bg-teal-500 transition-colors py-3 px-4 rounded-xl font-medium shadow-md">Asli</button>
+                    <button class="filter-btn bg-gray-600 hover:bg-teal-500 transition-colors py-3 px-4 rounded-xl font-medium shadow-md" data-filter="grayscale">Grayscale</button>
+                    <button class="filter-btn bg-gray-600 hover:bg-teal-500 transition-colors py-3 px-4 rounded-xl font-medium shadow-md" data-filter="sepia">Sepia</button>
+                    <button class="filter-btn bg-gray-600 hover:bg-teal-500 transition-colors py-3 px-4 rounded-xl font-medium shadow-md" data-filter="invert">Invert</button>
+                    <button class="filter-btn bg-gray-600 hover:bg-teal-500 transition-colors py-3 px-4 rounded-xl font-medium shadow-md" data-filter="blur">Blur</button>
+                    <button class="filter-btn bg-gray-600 hover:bg-teal-500 transition-colors py-3 px-4 rounded-xl font-medium shadow-md" data-filter="contrast">Kontras Tinggi</button>
+                </div>
+
+                <!-- Tombol Unduh -->
+                <button id="downloadBtn" class="mt-6 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                    Unduh Gambar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Ambil elemen HTML
+            const imageUpload = document.getElementById('imageUpload');
+            const editorCanvas = document.getElementById('editorCanvas');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const uploadText = document.getElementById('upload-text');
+            const ctx = editorCanvas.getContext('2d');
+            let originalImage = new Image();
+            let currentFilter = 'original';
+
+            // Mendengarkan perubahan pada input file
+            imageUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    originalImage.onload = () => {
+                        // Atur ukuran canvas agar sesuai dengan gambar
+                        editorCanvas.width = originalImage.width;
+                        editorCanvas.height = originalImage.height;
+                        
+                        // Gambar gambar asli ke canvas
+                        ctx.drawImage(originalImage, 0, 0);
+                        uploadText.textContent = 'Ganti Gambar';
+                        downloadBtn.style.display = 'block'; // Tampilkan tombol unduh
+                    };
+                    originalImage.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Mendengarkan klik pada tombol filter
+            document.querySelectorAll('.filter-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const filter = button.dataset.filter || 'original';
+                    applyFilter(filter);
+                });
+            });
+
+            // Mendengarkan klik tombol unduh
+            downloadBtn.addEventListener('click', () => {
+                if (originalImage.src) {
+                    // Buat link untuk mengunduh gambar
+                    const link = document.createElement('a');
+                    link.download = `gambar-diedit-${currentFilter}.png`;
+                    link.href = editorCanvas.toDataURL('image/png');
+                    link.click();
+                }
+            });
+
+            // Fungsi untuk menerapkan filter
+            function applyFilter(filter) {
+                if (!originalImage.src) {
+                    alert('Silakan unggah gambar terlebih dahulu.');
+                    return;
+                }
+
+                currentFilter = filter;
+                
+                // Gambar ulang gambar asli
+                ctx.drawImage(originalImage, 0, 0);
+
+                if (filter === 'original') return;
+
+                const imageData = ctx.getImageData(0, 0, editorCanvas.width, editorCanvas.height);
+                const data = imageData.data;
+
+                // Loop melalui setiap piksel
+                for (let i = 0; i < data.length; i += 4) {
+                    const red = data[i];
+                    const green = data[i + 1];
+                    const blue = data[i + 2];
+
+                    if (filter === 'grayscale') {
+                        const avg = (red + green + blue) / 3;
+                        data[i] = avg;
+                        data[i + 1] = avg;
+                        data[i + 2] = avg;
+                    } else if (filter === 'sepia') {
+                        data[i] = (red * 0.393) + (green * 0.769) + (blue * 0.189);
+                        data[i + 1] = (red * 0.349) + (green * 0.686) + (blue * 0.168);
+                        data[i + 2] = (red * 0.272) + (green * 0.534) + (blue * 0.131);
+                    } else if (filter === 'invert') {
+                        data[i] = 255 - red;
+                        data[i + 1] = 255 - green;
+                        data[i + 2] = 255 - blue;
+                    } else if (filter === 'blur') {
+                        // Catatan: Efek blur dasar ini bisa sangat lambat.
+                        // Implementasi yang lebih canggih biasanya menggunakan matriks konvolusi.
+                        const kernel = [
+                            [1, 1, 1],
+                            [1, 1, 1],
+                            [1, 1, 1]
+                        ];
+                        const kernelSize = 3;
+                        const halfKernel = Math.floor(kernelSize / 2);
+                        const newImageData = ctx.getImageData(0, 0, editorCanvas.width, editorCanvas.height);
+                        const newData = newImageData.data;
+
+                        for (let y = halfKernel; y < editorCanvas.height - halfKernel; y++) {
+                            for (let x = halfKernel; x < editorCanvas.width - halfKernel; x++) {
+                                const i = (y * editorCanvas.width + x) * 4;
+                                let sumR = 0;
+                                let sumG = 0;
+                                let sumB = 0;
+                                for (let ky = -halfKernel; ky <= halfKernel; ky++) {
+                                    for (let kx = -halfKernel; kx <= halfKernel; kx++) {
+                                        const px = x + kx;
+                                        const py = y + ky;
+                                        const pIndex = (py * editorCanvas.width + px) * 4;
+                                        sumR += data[pIndex];
+                                        sumG += data[pIndex + 1];
+                                        sumB += data[pIndex + 2];
+                                    }
+                                }
+                                newData[i] = sumR / 9;
+                                newData[i + 1] = sumG / 9;
+                                newData[i + 2] = sumB / 9;
+                            }
+                        }
+                        ctx.putImageData(newImageData, 0, 0);
+                        return; // Keluar dari fungsi setelah menerapkan blur
+                    } else if (filter === 'contrast') {
+                        const contrast = 20; // Nilai kontras
+                        const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+                        data[i] = factor * (red - 128) + 128;
+                        data[i + 1] = factor * (green - 128) + 128;
+                        data[i + 2] = factor * (blue - 128) + 128;
+                    }
+                }
+
+                // Tempatkan kembali data piksel yang telah diubah ke canvas
+                ctx.putImageData(imageData, 0, 0);
+            }
+        });
+    </script>
+
+</body>
+</html>
