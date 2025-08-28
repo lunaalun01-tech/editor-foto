@@ -1,0 +1,1313 @@
+meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Editor Foto Lucu</title>
+    <scrip<!DOCTYPE html>
+<html lang="id">
+<head>
+    <t src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Gochi+Hand&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;700&family=Playfair+Display:wght@400;700&family=Dancing+Script:wght@400;700&family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Light Mode Styles */
+        body {
+            font-family: 'Varela Round', sans-serif;
+            background-color: #fce7f3; /* Pink muda */
+            background-image: url('https://placehold.co/100x100/fecdd3/f472b6?text=🌸');
+            background-repeat: repeat;
+            color: #4a5568;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        h1 {
+            font-family: 'Gochi Hand', cursive;
+            color: #db2777; /* Pink tua */
+        }
+
+        #editor-container {
+            background-color: #fdf2f8; /* Pink sangat muda */
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        #controls, #text-panel, #photo-booth-modal-content, #sticker-gen-modal-content {
+            background-color: #fdf2f8;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        #upload-label {
+            background: linear-gradient(45deg, #fde047, #f97316); /* Kuning-Orange */
+            color: white;
+        }
+        
+        #take-photo-btn {
+            background: linear-gradient(45deg, #81e6d9, #1abc9c); /* Hijau muda */
+            color: white;
+        }
+
+        #add-text-btn {
+            background: linear-gradient(45deg, #a78bfa, #f472b6); /* Ungu-Pink */
+            color: white;
+        }
+
+        #download-btn {
+            background: linear-gradient(45deg, #38bdf8, #60a5fa); /* Biru muda */
+            color: white;
+        }
+
+        #generate-caption-btn {
+            background: linear-gradient(45deg, #f97316, #fde047);
+            color: white;
+        }
+
+        #generate-sticker-btn {
+            background: linear-gradient(45deg, #f472b6, #a78bfa);
+            color: white;
+        }
+
+        .control-button, label, #mode-toggle-btn {
+             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Dark Mode Styles */
+        body.dark-mode {
+            background-color: #1a202c; /* Biru tua gelap */
+            background-image: url('https://placehold.co/100x100/2d3748/d299f1?text=⭐');
+            background-repeat: repeat;
+            color: #e2e8f0;
+        }
+
+        .dark-mode h1 {
+            color: #d299f1; /* Ungu pastel */
+        }
+
+        .dark-mode #editor-container {
+            background-color: #2d3748; /* Biru tua */
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .dark-mode #controls, .dark-mode #text-panel, .dark-mode #photo-booth-modal-content, .dark-mode #sticker-gen-modal-content {
+            background-color: #2d3748;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .dark-mode .control-button, .dark-mode label, .dark-mode #mode-toggle-btn {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .dark-mode #generate-caption-btn {
+            background: linear-gradient(45deg, #f97316, #fde047);
+        }
+        
+        .dark-mode #generate-sticker-btn {
+            background: linear-gradient(45deg, #f472b6, #a78bfa);
+        }
+
+        /* General Styles (unrelated to theme) */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        #image-container {
+            position: relative;
+            max-width: 100%;
+            max-height: 80vh;
+        }
+
+        #main-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            transition: filter 0.3s ease-in-out;
+        }
+        
+        .draggable-element {
+            position: absolute;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .sticker {
+            width: 80px;
+            height: 80px;
+        }
+        
+        .frame-template {
+            width: 100%;
+            height: 100%;
+        }
+
+        .text-element {
+            font-size: 24px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .handle {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border: 3px solid #f9a8d4; /* Pink */
+            border-radius: 50%;
+            cursor: se-resize;
+            touch-action: none;
+        }
+
+        .rotate-handle {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border: 3px solid #81e6d9; /* Hijau muda */
+            border-radius: 50%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .handle.bottom-right { bottom: -9px; right: -9px; }
+        .handle.top-right { top: -9px; right: -9px; }
+        .handle.bottom-left { bottom: -9px; left: -9px; }
+        .handle.top-left { top: -9px; left: -9px; }
+        .rotate-handle.top-center { top: -25px; left: 50%; transform: translateX(-50%); }
+
+        .selected-element {
+            outline: 2px dashed #f9a8d4;
+            outline-offset: 4px;
+            border-radius: 1rem;
+        }
+
+        #controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1.5rem;
+            border-radius: 2rem;
+            padding: 1.5rem;
+        }
+
+        .control-button, label, #mode-toggle-btn {
+            padding: 1rem 2.5rem;
+            font-weight: 600;
+            border-radius: 9999px; /* Rounded pill shape */
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .control-button:hover, label:hover, #mode-toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        #sticker-selector, #frame-selector, #effect-selector, #light-effect-selector, #face-filter-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+            gap: 1rem;
+        }
+        
+        #effect-selector .effect-button, #light-effect-selector .effect-button, #face-filter-selector .effect-button {
+            background-color: #f472b6;
+            color: white;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            transition: background-color 0.2s;
+        }
+
+        #effect-selector .effect-button:hover, #light-effect-selector .effect-button:hover, #face-filter-selector .effect-button:hover {
+            background-color: #db2777;
+        }
+        
+        #light-effect-selector, #face-filter-selector {
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        }
+
+        .sticker-option {
+            width: 64px;
+            height: 64px;
+            cursor: pointer;
+            border-radius: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .sticker-option:hover {
+            transform: scale(1.1) translateY(-2px);
+        }
+
+        #text-modal, #photo-booth-modal, #sticker-gen-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #text-panel, #photo-booth-modal-content, #sticker-gen-modal-content {
+            padding: 2.5rem;
+            border-radius: 2rem;
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        #photo-booth-modal-content, #sticker-gen-modal-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        #video-feed {
+            width: 100%;
+            height: auto;
+            border-radius: 1rem;
+        }
+
+        #text-preview {
+            font-size: 2rem;
+            text-align: center;
+            min-height: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .close-btn {
+            background-color: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            font-size: 1.5rem;
+            line-height: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #mode-toggle-btn {
+            background-color: #fdf2f8;
+            border: none;
+            padding: 1rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: transform 0.2s, background-color 0.3s, box-shadow 0.2s;
+        }
+        .dark-mode #mode-toggle-btn {
+            background-color: #2d3748;
+            color: #fdf2f8;
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #db2777;
+            animation: spin 1s ease infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container py-8">
+        <h1 class="text-4xl font-bold text-center mb-6">Editor Foto Lucu</h1>
+        <p class="text-center text-gray-600 mb-8">Unggah foto, tambahkan stiker, teks, atau efek, lalu unduh!</p>
+
+        <!-- Main Editor Section -->
+        <div id="editor-container" class="p-4 sm:p-8">
+            <div id="image-container" class="relative">
+                <img id="main-image" class="rounded-3xl shadow-lg" src="https://placehold.co/800x600/fecdd3/ec4899?text=Unggah+Gambar+Imutmu!" alt="Gambar Utama">
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div id="controls" class="mt-8">
+            <!-- Mode Toggle Button -->
+            <button id="mode-toggle-btn" class="control-button">
+                <span id="mode-icon">☀️</span>
+            </button>
+            <div class="flex flex-col sm:flex-row items-center gap-4 w-full">
+                <!-- Unggah Gambar -->
+                <label id="upload-label" class="block w-full sm:w-auto font-bold">
+                    Unggah Gambar
+                    <input type="file" id="image-upload" class="hidden" accept="image/*">
+                </label>
+                
+                <!-- Ambil Foto -->
+                <button id="take-photo-btn" class="control-button font-bold">
+                    Ambil Foto
+                </button>
+                
+                <!-- Tambah Teks -->
+                <button id="add-text-btn" class="control-button font-bold">
+                    Tambah Teks
+                </button>
+                
+                <!-- Button for LLM Feature: Generate Caption -->
+                <button id="generate-caption-btn" class="control-button font-bold">
+                    ✨ Buat Keterangan Foto
+                </button>
+                
+                <!-- Button for LLM Feature: Generate Sticker -->
+                <button id="generate-sticker-btn" class="control-button font-bold">
+                    ✨ Buat Stiker Khusus
+                </button>
+
+                <!-- Unduh Gambar -->
+                <button id="download-btn" class="control-button font-bold">
+                    Unduh
+                </button>
+            </div>
+
+            <!-- Bagian Stiker -->
+            <div class="w-full mt-6">
+                <h3 class="text-lg font-semibold mb-3">Stiker Lucu</h3>
+                <div id="sticker-selector">
+                    <img class="sticker-option" src="https://placehold.co/64x64/f9a8d4/db2777?text=🌸" alt="Stiker Bunga">
+                    <img class="sticker-option" src="https://placehold.co/64x64/a8a29e/57534e?text=🍬" alt="Stiker Permen">
+                    <img class="sticker-option" src="https://placehold.co/64x64/d9f991/4d7c0f?text=🌈" alt="Stiker Pelangi">
+                    <img class="sticker-option" src="https://placehold.co/64x64/ef4444/fee2e2?text=💖" alt="Stiker Hati">
+                    <img class="sticker-option" src="https://placehold.co/64x64/d8b4fe/6b21a8?text=🦄" alt="Stiker Unicorn">
+                    <img class="sticker-option" src="https://placehold.co/64x64/93c5fd/1d4ed8?text=⭐" alt="Stiker Bintang">
+                </div>
+            </div>
+            
+            <!-- Bagian Filter Wajah -->
+            <div class="w-full mt-6">
+                <h3 class="text-lg font-semibold mb-3">Filter Wajah</h3>
+                <div id="face-filter-selector" class="flex flex-row flex-wrap gap-2">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_dashed_#f472b6" alt="Kacamata" data-filter="sunglasses">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_solid_#ef4444&radius=15" alt="Kumis" data-filter="mustache">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_solid_#d9f991" alt="Telinga Kelinci" data-filter="bunny-ears">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_solid_#fde047" alt="Mahkota" data-filter="crown">
+                </div>
+            </div>
+
+            <!-- Bagian Template Bingkai -->
+            <div class="w-full mt-6">
+                <h3 class="text-lg font-semibold mb-3">Template Bingkai</h3>
+                <div id="frame-selector">
+                    <!-- Placeholder images for frames -->
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_dashed_#f472b6" alt="Bingkai Polkadot Lucu" data-frame="polkadot">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_solid_#ef4444&radius=15" alt="Bingkai Hati Romantis" data-frame="heart">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_solid_#d9f991" alt="Bingkai Daun Hijau" data-frame="leaf">
+                    <img class="sticker-option" src="https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=5_solid_#fde047" alt="Bingkai Bintang" data-frame="star">
+                </div>
+            </div>
+
+            <!-- Bagian Efek Foto -->
+            <div class="w-full mt-6">
+                <h3 class="text-lg font-semibold mb-3">Efek Foto</h3>
+                <div id="effect-selector" class="flex flex-row flex-wrap gap-2">
+                    <button class="effect-button" data-effect="grayscale(100%)">Grayscale</button>
+                    <button class="effect-button" data-effect="sepia(100%)">Sepia</button>
+                    <button class="effect-button" data-effect="blur(5px)">Blur</button>
+                    <button class="effect-button" data-effect="invert(100%)">Invert</button>
+                    <button class="effect-button" data-effect="none">Hapus Efek</button>
+                </div>
+            </div>
+
+            <!-- Bagian Efek Cahaya -->
+            <div class="w-full mt-6">
+                <h3 class="text-lg font-semibold mb-3">Efek Cahaya</h3>
+                <div id="light-effect-selector" class="flex flex-row flex-wrap gap-2">
+                    <button class="effect-button" data-light-effect="radial-flare">Suar Radial</button>
+                    <button class="effect-button" data-light-effect="corner-flare">Suar Sudut</button>
+                    <button class="effect-button" data-light-effect="bokeh">Bokeh</button>
+                    <button class="effect-button" data-light-effect="none">Hapus Efek</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Teks -->
+    <div id="text-modal">
+        <div id="text-panel" class="relative">
+            <button id="close-text-modal-btn" class="close-btn absolute top-4 right-4 font-bold">&times;</button>
+            <h2 class="text-2xl font-bold text-center mb-4">Tambah Teks</h2>
+            
+            <div id="text-preview" class="border-b-2 border-gray-300 mb-4 p-2 text-center">Teks Anda</div>
+
+            <div class="mb-4">
+                <label for="text-input" class="block text-sm font-medium text-gray-700">Teks</label>
+                <input type="text" id="text-input" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label for="font-selector" class="block text-sm font-medium text-gray-700">Font</label>
+                    <select id="font-selector" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="Varela Round">Varela Round</option>
+                        <option value="Gochi Hand">Gochi Hand</option>
+                        <option value="Dancing Script">Dancing Script</option>
+                        <option value="Poppins">Poppins</option>
+                        <option value="Inter">Inter</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="color-picker" class="block text-sm font-medium text-gray-700">Warna</label>
+                    <input type="color" id="color-picker" value="#db2777" class="mt-1 block w-full h-10 border border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <button id="confirm-text-btn" class="w-full bg-blue-500 text-white py-3 rounded-lg font-bold hover:bg-blue-600 transition duration-300">
+                Tambah Teks
+            </button>
+        </div>
+    </div>
+    
+    <!-- Photo Booth Modal -->
+    <div id="photo-booth-modal">
+        <div id="photo-booth-modal-content" class="relative">
+            <button id="close-booth-btn" class="close-btn absolute top-4 right-4 font-bold">&times;</button>
+            <h2 class="text-2xl font-bold text-center mb-4">Ambil Foto Anda</h2>
+            <video id="video-feed" class="w-full max-h-96 rounded-lg shadow-md" autoplay playsinline></video>
+            <canvas id="photo-canvas" class="hidden"></canvas>
+            <button id="capture-photo-btn" class="control-button font-bold text-lg px-8 py-4">
+                Jepret!
+            </button>
+        </div>
+    </div>
+    
+    <!-- Sticker Generator Modal -->
+    <div id="sticker-gen-modal">
+        <div id="sticker-gen-modal-content" class="relative">
+            <button id="close-sticker-gen-btn" class="close-btn absolute top-4 right-4 font-bold">&times;</button>
+            <h2 class="text-2xl font-bold text-center mb-4">Buat Stiker Khusus ✨</h2>
+            <p class="text-sm text-center text-gray-600 mb-4">
+                Masukkan deskripsi stiker yang ingin Anda buat, misalnya "seekor anak anjing lucu mengenakan mahkota".
+            </p>
+            <input type="text" id="sticker-prompt-input" class="w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-purple-500 focus:border-purple-500" placeholder="Deskripsi stiker...">
+            <button id="generate-sticker-confirm-btn" class="w-full control-button font-bold px-8 py-4 mt-4">
+                Buat Stiker!
+            </button>
+            <div class="loading-spinner mt-4" id="sticker-loading"></div>
+        </div>
+    </div>
+
+    <!-- Message Box -->
+    <div id="message-box" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transition-transform duration-300 transform scale-0 origin-bottom-right">
+        <span></span>
+    </div>
+
+    <script>
+        // --- Globals ---
+        const editorContainer = document.getElementById('editor-container');
+        const imageContainer = document.getElementById('image-container');
+        const mainImage = document.getElementById('main-image');
+        const imageUpload = document.getElementById('image-upload');
+        const addTextBtn = document.getElementById('add-text-btn');
+        const takePhotoBtn = document.getElementById('take-photo-btn');
+        const generateCaptionBtn = document.getElementById('generate-caption-btn'); // New
+        const generateStickerBtn = document.getElementById('generate-sticker-btn'); // New
+        const stickerSelector = document.getElementById('sticker-selector');
+        const frameSelector = document.getElementById('frame-selector');
+        const effectSelector = document.getElementById('effect-selector');
+        const lightEffectSelector = document.getElementById('light-effect-selector');
+        const faceFilterSelector = document.getElementById('face-filter-selector');
+        const downloadBtn = document.getElementById('download-btn');
+        const messageBox = document.getElementById('message-box');
+        const modeToggleBtn = document.getElementById('mode-toggle-btn');
+        const modeIcon = document.getElementById('mode-icon');
+        const body = document.body;
+
+        // Text Modal elements
+        const textModal = document.getElementById('text-modal');
+        const textInput = document.getElementById('text-input');
+        const textPreview = document.getElementById('text-preview');
+        const fontSelector = document.getElementById('font-selector');
+        const colorPicker = document.getElementById('color-picker');
+        const confirmTextBtn = document.getElementById('confirm-text-btn');
+        const closeTextModalBtn = document.getElementById('close-text-modal-btn');
+        
+        // Photo Booth elements
+        const photoBoothModal = document.getElementById('photo-booth-modal');
+        const videoFeed = document.getElementById('video-feed');
+        const photoCanvas = document.getElementById('photo-canvas');
+        const capturePhotoBtn = document.getElementById('capture-photo-btn');
+        const closeBoothBtn = document.getElementById('close-booth-btn');
+        let cameraStream = null;
+        
+        // Sticker Generator elements (New)
+        const stickerGenModal = document.getElementById('sticker-gen-modal');
+        const closeStickerGenBtn = document.getElementById('close-sticker-gen-btn');
+        const stickerPromptInput = document.getElementById('sticker-prompt-input');
+        const generateStickerConfirmBtn = document.getElementById('generate-sticker-confirm-btn');
+        const stickerLoading = document.getElementById('sticker-loading');
+
+        let selectedElement = null;
+        let isDragging = false;
+        let isResizing = false;
+        let isRotating = false;
+        let startX, startY, startWidth, startHeight, startAngle;
+        let currentLightEffect = 'none';
+        
+        const apiKey = ""; // API key for Gemini API (left blank to be provided by environment)
+        const textApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        const imageApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+
+        // Filter image URLs
+        const faceFilters = {
+            'sunglasses': 'https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&border=3_solid_#333&text=🕶️',
+            'mustache': 'https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&text=🥸',
+            'bunny-ears': 'https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&text=🐰',
+            'crown': 'https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&text=👑'
+        };
+
+        // --- Helper Functions ---
+        function showMessage(message, duration = 3000) {
+            messageBox.firstElementChild.textContent = message;
+            messageBox.classList.remove('scale-0');
+            setTimeout(() => {
+                messageBox.classList.add('scale-0');
+            }, duration);
+        }
+        
+        function stopCameraStream() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                videoFeed.srcObject = null;
+                cameraStream = null;
+            }
+        }
+
+        function createDraggableElement() {
+            const element = document.createElement('div');
+            element.classList.add('draggable-element');
+
+            // Add resize handles
+            const handles = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+            handles.forEach(pos => {
+                const handle = document.createElement('div');
+                handle.classList.add('handle', pos);
+                element.appendChild(handle);
+            });
+            
+            // Add rotate handle
+            const rotateHandle = document.createElement('div');
+            rotateHandle.classList.add('rotate-handle', 'top-center');
+            element.appendChild(rotateHandle);
+
+            return element;
+        }
+
+        function updateHandles(element) {
+            const handles = element.querySelectorAll('.handle, .rotate-handle');
+            handles.forEach(handle => {
+                if (element === selectedElement) {
+                    handle.style.display = 'block';
+                } else {
+                    handle.style.display = 'none';
+                }
+            });
+        }
+
+        function deselectAllElements() {
+            if (selectedElement) {
+                selectedElement.classList.remove('selected-element');
+                updateHandles(selectedElement);
+                selectedElement = null;
+            }
+        }
+        
+        function applyLightEffectOnCanvas(ctx, effect, width, height) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'overlay';
+
+            switch(effect) {
+                case 'radial-flare':
+                    const gradient = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) / 1.5);
+                    gradient.addColorStop(0, 'rgba(255, 255, 200, 0.6)');
+                    gradient.addColorStop(0.5, 'rgba(255, 255, 200, 0.2)');
+                    gradient.addColorStop(1, 'rgba(255, 255, 200, 0)');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, width, height);
+                    break;
+                case 'corner-flare':
+                    const cornerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(width, height) / 1.5);
+                    cornerGradient.addColorStop(0, 'rgba(255, 200, 200, 0.5)');
+                    cornerGradient.addColorStop(0.5, 'rgba(255, 200, 200, 0.2)');
+                    cornerGradient.addColorStop(1, 'rgba(255, 200, 200, 0)');
+                    ctx.fillStyle = cornerGradient;
+                    ctx.fillRect(0, 0, width, height);
+                    break;
+                case 'bokeh':
+                    ctx.globalAlpha = 0.5;
+                    for (let i = 0; i < 50; i++) {
+                        const x = Math.random() * width;
+                        const y = Math.random() * height;
+                        const radius = Math.random() * 20 + 5;
+                        const color = `rgba(${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, 0.8)`;
+                        ctx.beginPath();
+                        ctx.arc(x, y, radius, 0, 2 * Math.PI);
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                    }
+                    break;
+            }
+            ctx.restore();
+        }
+        
+        function getEditedImageAsBase64() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const imageRect = mainImage.getBoundingClientRect();
+            const containerRect = imageContainer.getBoundingClientRect();
+            
+            const scale = mainImage.naturalWidth / imageRect.width;
+
+            canvas.width = mainImage.naturalWidth;
+            canvas.height = mainImage.naturalHeight;
+
+            ctx.filter = mainImage.style.filter;
+            ctx.drawImage(mainImage, 0, 0, canvas.width, canvas.height);
+            
+            if (currentLightEffect !== 'none') {
+                applyLightEffectOnCanvas(ctx, currentLightEffect, canvas.width, canvas.height);
+            }
+
+            const elements = imageContainer.querySelectorAll('.draggable-element');
+            elements.forEach(el => {
+                const rect = el.getBoundingClientRect();
+
+                const x = (rect.left - containerRect.left) * scale;
+                const y = (rect.top - containerRect.top) * scale;
+                const width = rect.width * scale;
+                const height = rect.height * scale;
+                
+                const style = window.getComputedStyle(el);
+                const transform = style.getPropertyValue('transform');
+
+                ctx.save();
+
+                if (transform !== 'none') {
+                    const matrix = new DOMMatrix(transform);
+                    ctx.translate(x + width / 2, y + height / 2);
+                    ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, 0, 0);
+                    ctx.translate(-(x + width / 2), -(y + width / 2));
+                }
+                
+                if (el.querySelector('.sticker')) {
+                    const stickerImg = el.querySelector('.sticker');
+                    ctx.drawImage(stickerImg, x, y, width, height);
+                } else if (el.querySelector('.face-filter')) {
+                    const filterImg = el.querySelector('.face-filter');
+                    ctx.drawImage(filterImg, x, y, width, height);
+                } else if (el.querySelector('.frame-template')) {
+                    const frameImg = el.querySelector('.frame-template');
+                    ctx.drawImage(frameImg, x, y, width, height);
+                } else if (el.querySelector('.text-element')) {
+                    const textSpan = el.querySelector('.text-element');
+                    const textStyle = window.getComputedStyle(textSpan);
+                    const fontSizePx = parseFloat(textStyle.fontSize) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+                    ctx.font = `${fontSizePx * scale}px ${textStyle.fontFamily}`;
+                    ctx.fillStyle = textStyle.color;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(textSpan.textContent, x + width / 2, y + height / 2);
+                }
+                ctx.restore();
+            });
+
+            const dataUrl = canvas.toDataURL('image/png');
+            return dataUrl.split(',')[1];
+        }
+
+        // --- Event Handlers ---
+        
+        // Handle image upload
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    mainImage.src = event.target.result;
+                    // Reset elements when new image is loaded
+                    const elements = imageContainer.querySelectorAll('.draggable-element');
+                    elements.forEach(el => el.remove());
+                    deselectAllElements();
+                    mainImage.style.filter = 'none';
+                    currentLightEffect = 'none';
+                    showMessage('Gambar baru diunggah!');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Handle click on editor area to deselect elements
+        imageContainer.addEventListener('mousedown', (e) => {
+            if (!e.target.closest('.draggable-element')) {
+                deselectAllElements();
+            }
+        });
+
+        // Handle adding text (open modal)
+        addTextBtn.addEventListener('click', () => {
+            deselectAllElements();
+            textModal.style.display = 'flex';
+            textInput.value = '';
+            fontSelector.value = 'Varela Round';
+            colorPicker.value = '#db2777';
+            textPreview.textContent = 'Teks Anda';
+            textPreview.style.fontFamily = 'Varela Round';
+            textPreview.style.color = '#db2777';
+            textInput.focus();
+        });
+
+        // Handle text modal inputs
+        textInput.addEventListener('input', () => {
+            textPreview.textContent = textInput.value || 'Teks Anda';
+        });
+
+        fontSelector.addEventListener('change', () => {
+            textPreview.style.fontFamily = fontSelector.value;
+        });
+
+        colorPicker.addEventListener('input', () => {
+            textPreview.style.color = colorPicker.value;
+        });
+
+        // Confirm text addition
+        confirmTextBtn.addEventListener('click', () => {
+            const textContent = textInput.value.trim();
+            if (!textContent) {
+                showMessage('Teks tidak boleh kosong.');
+                return;
+            }
+
+            const textElement = createDraggableElement();
+            const textSpan = document.createElement('span');
+            textSpan.textContent = textContent;
+            textSpan.classList.add('text-element');
+            textSpan.style.fontFamily = fontSelector.value;
+            textSpan.style.color = colorPicker.value;
+            textElement.appendChild(textSpan);
+
+            // Default position
+            textElement.style.left = '50%';
+            textElement.style.top = '50%';
+            textElement.style.transform = 'translate(-50%, -50%)';
+
+            imageContainer.appendChild(textElement);
+            
+            selectedElement = textElement;
+            selectedElement.classList.add('selected-element');
+            updateHandles(selectedElement);
+
+            textModal.style.display = 'none';
+            showMessage('Teks telah ditambahkan.');
+        });
+
+        // Close text modal
+        closeTextModalBtn.addEventListener('click', () => {
+            textModal.style.display = 'none';
+        });
+
+        // Handle opening photo booth
+        takePhotoBtn.addEventListener('click', async () => {
+            deselectAllElements();
+            try {
+                // Request camera access
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                videoFeed.srcObject = cameraStream;
+                photoBoothModal.style.display = 'flex';
+                showMessage('Berikan izin kamera untuk memulai!');
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                showMessage('Gagal mengakses kamera. Pastikan Anda memberikan izin.');
+            }
+        });
+        
+        // Handle capturing photo
+        capturePhotoBtn.addEventListener('click', () => {
+            if (!cameraStream) {
+                showMessage('Kamera tidak aktif.');
+                return;
+            }
+            
+            // Set canvas dimensions to match video feed
+            photoCanvas.width = videoFeed.videoWidth;
+            photoCanvas.height = videoFeed.videoHeight;
+            
+            const ctx = photoCanvas.getContext('2d');
+            ctx.drawImage(videoFeed, 0, 0, photoCanvas.width, photoCanvas.height);
+            
+            // Convert canvas to data URL and set as main image source
+            const dataUrl = photoCanvas.toDataURL('image/png');
+            mainImage.src = dataUrl;
+            
+            // Close the photo booth and stop the stream
+            photoBoothModal.style.display = 'none';
+            stopCameraStream();
+            
+            showMessage('Foto berhasil diambil!');
+        });
+        
+        // Handle closing photo booth
+        closeBoothBtn.addEventListener('click', () => {
+            photoBoothModal.style.display = 'none';
+            stopCameraStream();
+        });
+
+        // Handle adding stickers
+        stickerSelector.addEventListener('click', (e) => {
+            if (e.target.tagName === 'IMG') {
+                deselectAllElements();
+
+                const sticker = createDraggableElement();
+                const stickerImg = document.createElement('img');
+                stickerImg.src = e.target.src;
+                stickerImg.classList.add('sticker');
+                sticker.appendChild(stickerImg);
+
+                // Default position
+                sticker.style.left = '50%';
+                sticker.style.top = '50%';
+                sticker.style.transform = 'translate(-50%, -50%)';
+
+                imageContainer.appendChild(sticker);
+                
+                selectedElement = sticker;
+                selectedElement.classList.add('selected-element');
+                updateHandles(selectedElement);
+
+                showMessage('Stiker telah ditambahkan.');
+            }
+        });
+        
+        // Handle adding face filters
+        faceFilterSelector.addEventListener('click', (e) => {
+            const target = e.target;
+            if (target.tagName === 'IMG' && target.dataset.filter) {
+                deselectAllElements();
+
+                const filter = createDraggableElement();
+                const filterImg = document.createElement('img');
+                
+                const filterType = target.dataset.filter;
+                // Use the correct placeholder image for each filter type
+                const textForPlaceholder = {
+                    'sunglasses': '🕶️',
+                    'mustache': '🥸',
+                    'bunny-ears': '🐰',
+                    'crown': '👑'
+                }[filterType];
+
+                filterImg.src = `https://placehold.co/100x100/ffffff/000000?text=&bg-transparent&text=${textForPlaceholder}`;
+                filterImg.classList.add('face-filter');
+                filter.appendChild(filterImg);
+
+                filter.style.left = '50%';
+                filter.style.top = '50%';
+                filter.style.transform = 'translate(-50%, -50%)';
+
+                imageContainer.appendChild(filter);
+
+                selectedElement = filter;
+                selectedElement.classList.add('selected-element');
+                updateHandles(selectedElement);
+
+                showMessage('Filter wajah telah ditambahkan. Seret untuk menempatkannya!');
+            }
+        });
+        
+        // Handle adding frames
+        frameSelector.addEventListener('click', (e) => {
+            if (e.target.tagName === 'IMG') {
+                deselectAllElements();
+
+                const frame = createDraggableElement();
+                const frameImg = document.createElement('img');
+                frameImg.src = e.target.src;
+                frameImg.classList.add('frame-template');
+                frame.appendChild(frameImg);
+
+                // Default position and size for frames
+                frame.style.left = '0%';
+                frame.style.top = '0%';
+                frame.style.width = '100%';
+                frame.style.height = '100%';
+                frame.style.transform = '';
+
+                imageContainer.appendChild(frame);
+                
+                selectedElement = frame;
+                selectedElement.classList.add('selected-element');
+                updateHandles(selectedElement);
+
+                showMessage('Bingkai telah ditambahkan.');
+            }
+        });
+        
+        // Handle applying basic effects (CSS filters)
+        effectSelector.addEventListener('click', (e) => {
+            if (e.target.classList.contains('effect-button')) {
+                const effect = e.target.dataset.effect;
+                mainImage.style.filter = effect;
+                showMessage(`Efek ${e.target.textContent} diterapkan.`);
+            }
+        });
+        
+        // Handle applying light effects
+        lightEffectSelector.addEventListener('click', (e) => {
+            if (e.target.classList.contains('effect-button')) {
+                currentLightEffect = e.target.dataset.lightEffect;
+                if (currentLightEffect !== 'none') {
+                    showMessage(`Efek cahaya ${e.target.textContent} diterapkan.`);
+                } else {
+                    showMessage('Efek cahaya dihapus.');
+                }
+            }
+        });
+        
+        // Handle mode toggle
+        modeToggleBtn.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            if (body.classList.contains('dark-mode')) {
+                modeIcon.textContent = '🌙';
+                showMessage('Mode Malam Aktif!');
+            } else {
+                modeIcon.textContent = '☀️';
+                showMessage('Mode Terang Aktif!');
+            }
+        });
+
+        // --- New Gemini API Features ---
+
+        // Generate Photo Caption
+        generateCaptionBtn.addEventListener('click', async () => {
+            if (mainImage.src.includes('placehold.co')) {
+                showMessage('Unggah gambar atau ambil foto terlebih dahulu.');
+                return;
+            }
+
+            showMessage('Menganalisis gambar dan membuat keterangan...', 5000);
+            
+            const base64Data = getEditedImageAsBase64();
+            
+            try {
+                const payload = {
+                    contents: [
+                        {
+                            role: "user",
+                            parts: [
+                                { text: "Anda adalah penulis keterangan media sosial ahli. Tulis keterangan yang pendek, menarik, dan ramah untuk gambar ini dalam bahasa Indonesia. Jangan sertakan hashtag. Maksimal 2 kalimat." },
+                                {
+                                    inlineData: {
+                                        mimeType: "image/png",
+                                        data: base64Data
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                };
+                
+                const response = await fetch(textApiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                const caption = result?.candidates?.[0]?.content?.parts?.[0]?.text || "Gagal membuat keterangan. Coba lagi.";
+                
+                showMessage(`Keterangan Anda: "${caption}"`, 10000);
+
+            } catch (error) {
+                console.error("Error generating caption:", error);
+                showMessage("Gagal membuat keterangan. Pastikan gambar Anda diunggah dan coba lagi.");
+            }
+        });
+
+        // Open Sticker Generator Modal
+        generateStickerBtn.addEventListener('click', () => {
+            stickerGenModal.style.display = 'flex';
+        });
+
+        // Close Sticker Generator Modal
+        closeStickerGenBtn.addEventListener('click', () => {
+            stickerGenModal.style.display = 'none';
+        });
+
+        // Generate Custom Sticker
+        generateStickerConfirmBtn.addEventListener('click', async () => {
+            const prompt = stickerPromptInput.value.trim();
+            if (!prompt) {
+                showMessage("Mohon masukkan deskripsi stiker.");
+                return;
+            }
+
+            stickerLoading.style.display = 'block';
+            generateStickerConfirmBtn.disabled = true;
+            showMessage("Membuat stiker Anda...", 5000);
+
+            try {
+                const payload = { 
+                    instances: { prompt: `Sebuah ilustrasi stiker imut, ${prompt}. Gaya kartun, latar belakang putih. Gambar yang sederhana dan lucu. Hindari teks.` },
+                    parameters: { "sampleCount": 1 }
+                };
+                
+                const response = await fetch(imageApiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const base64Data = result?.predictions?.[0]?.bytesBase64Encoded;
+                
+                if (base64Data) {
+                    const imageUrl = `data:image/png;base64,${base64Data}`;
+                    
+                    const sticker = createDraggableElement();
+                    const stickerImg = document.createElement('img');
+                    stickerImg.src = imageUrl;
+                    stickerImg.classList.add('sticker');
+                    sticker.appendChild(stickerImg);
+                    sticker.style.left = '50%';
+                    sticker.style.top = '50%';
+                    sticker.style.transform = 'translate(-50%, -50%)';
+                    imageContainer.appendChild(sticker);
+                    
+                    selectedElement = sticker;
+                    selectedElement.classList.add('selected-element');
+                    updateHandles(selectedElement);
+
+                    showMessage("Stiker baru berhasil dibuat!");
+                    stickerGenModal.style.display = 'none';
+                } else {
+                    throw new Error("No image data received from API.");
+                }
+
+            } catch (error) {
+                console.error("Error generating sticker:", error);
+                showMessage("Gagal membuat stiker. Coba lagi dengan deskripsi yang berbeda.");
+            } finally {
+                stickerLoading.style.display = 'none';
+                generateStickerConfirmBtn.disabled = false;
+            }
+        });
+
+        // Handle download
+        downloadBtn.addEventListener('click', () => {
+            if (mainImage.src.includes('placehold.co')) {
+                showMessage('Unggah gambar atau ambil foto terlebih dahulu.');
+                return;
+            }
+
+            deselectAllElements();
+
+            setTimeout(() => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const imageRect = mainImage.getBoundingClientRect();
+                const containerRect = imageContainer.getBoundingClientRect();
+                
+                const scale = mainImage.naturalWidth / imageRect.width;
+
+                canvas.width = mainImage.naturalWidth;
+                canvas.height = mainImage.naturalHeight;
+
+                ctx.filter = mainImage.style.filter;
+                ctx.drawImage(mainImage, 0, 0, canvas.width, canvas.height);
+                
+                if (currentLightEffect !== 'none') {
+                    applyLightEffectOnCanvas(ctx, currentLightEffect, canvas.width, canvas.height);
+                }
+
+                const elements = imageContainer.querySelectorAll('.draggable-element');
+                elements.forEach(el => {
+                    const rect = el.getBoundingClientRect();
+
+                    const x = (rect.left - containerRect.left) * scale;
+                    const y = (rect.top - containerRect.top) * scale;
+                    const width = rect.width * scale;
+                    const height = rect.height * scale;
+                    
+                    const style = window.getComputedStyle(el);
+                    const transform = style.getPropertyValue('transform');
+
+                    ctx.save();
+
+                    if (transform !== 'none') {
+                        const matrix = new DOMMatrix(transform);
+                        ctx.translate(x + width / 2, y + height / 2);
+                        ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, 0, 0);
+                        ctx.translate(-(x + width / 2), -(y + height / 2));
+                    }
+                    
+                    if (el.querySelector('.sticker')) {
+                        const stickerImg = el.querySelector('.sticker');
+                        ctx.drawImage(stickerImg, x, y, width, height);
+                    } else if (el.querySelector('.face-filter')) {
+                        const filterImg = el.querySelector('.face-filter');
+                        ctx.drawImage(filterImg, x, y, width, height);
+                    } else if (el.querySelector('.frame-template')) {
+                        const frameImg = el.querySelector('.frame-template');
+                        ctx.drawImage(frameImg, x, y, width, height);
+                    } else if (el.querySelector('.text-element')) {
+                        const textSpan = el.querySelector('.text-element');
+                        const textStyle = window.getComputedStyle(textSpan);
+                        const fontSizePx = parseFloat(textStyle.fontSize) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+                        ctx.font = `${fontSizePx * scale}px ${textStyle.fontFamily}`;
+                        ctx.fillStyle = textStyle.color;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(textSpan.textContent, x + width / 2, y + height / 2);
+                    }
+                    ctx.restore();
+                });
+
+                // Trigger download
+                const link = document.createElement('a');
+                link.download = 'edited_photo.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                showMessage('Gambar berhasil diunduh!');
+            }, 100);
+        });
+        
+        // --- Drag, Resize, Rotate Logic ---
+        document.addEventListener('mousedown', startInteraction);
+        document.addEventListener('mousemove', moveInteraction);
+        document.addEventListener('mouseup', endInteraction);
+        
+        document.addEventListener('touchstart', startInteraction, { passive: false });
+        document.addEventListener('touchmove', moveInteraction, { passive: false });
+        document.addEventListener('touchend', endInteraction);
+
+        function startInteraction(e) {
+            let target = e.target;
+            
+            if (e.touches) {
+                e.preventDefault();
+                target = e.touches[0].target;
+            }
+
+            if (target.classList.contains('draggable-element') || target.closest('.draggable-element')) {
+                const element = target.closest('.draggable-element');
+                deselectAllElements();
+                selectedElement = element;
+                selectedElement.classList.add('selected-element');
+                updateHandles(selectedElement);
+
+                const elementRect = element.getBoundingClientRect();
+                const editorRect = imageContainer.getBoundingClientRect();
+                
+                startX = (e.clientX || e.touches[0].clientX) - elementRect.left;
+                startY = (e.clientY || e.touches[0].clientY) - elementRect.top;
+                startWidth = elementRect.width;
+                startHeight = elementRect.height;
+                
+                if (target.classList.contains('handle')) {
+                    isResizing = true;
+                } else if (target.classList.contains('rotate-handle')) {
+                    isRotating = true;
+                    const elCenter = {
+                        x: elementRect.left + elementRect.width / 2,
+                        y: elementRect.top + elementRect.height / 2
+                    };
+                    const dx = (e.clientX || e.touches[0].clientX) - elCenter.x;
+                    const dy = (e.clientY || e.touches[0].clientY) - elCenter.y;
+                    startAngle = Math.atan2(dy, dx) - (getRotationAngle(selectedElement) * Math.PI / 180);
+                } else {
+                    isDragging = true;
+                }
+            }
+        }
+        
+        function moveInteraction(e) {
+            if (!selectedElement) return;
+
+            let clientX, clientY;
+            if (e.touches) {
+                e.preventDefault();
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            const elementRect = selectedElement.getBoundingClientRect();
+            const parentRect = imageContainer.getBoundingClientRect();
+
+            if (isDragging) {
+                const newLeft = clientX - parentRect.left - startX;
+                const newTop = clientY - parentRect.top - startY;
+
+                selectedElement.style.left = `${newLeft}px`;
+                selectedElement.style.top = `${newTop}px`;
+                selectedElement.style.transform = '';
+
+            } else if (isResizing) {
+                const deltaX = clientX - elementRect.left - startX;
+                const deltaY = clientY - elementRect.top - startY;
+
+                const newWidth = startWidth + deltaX;
+                const newHeight = startHeight + deltaY;
+
+                if (newWidth > 20 && newHeight > 20) {
+                    selectedElement.style.width = `${newWidth}px`;
+                    selectedElement.style.height = `${newHeight}px`;
+                }
+
+            } else if (isRotating) {
+                const elCenter = {
+                    x: elementRect.left + elementRect.width / 2,
+                    y: elementRect.top + elementRect.height / 2
+                };
+                const dx = clientX - elCenter.x;
+                const dy = clientY - elCenter.y;
+                const newAngleRad = Math.atan2(dy, dx) - startAngle;
+                const newAngleDeg = newAngleRad * 180 / Math.PI;
+                selectedElement.style.transform = `rotate(${newAngleDeg}deg)`;
+            }
+        }
+        
+        function endInteraction() {
+            isDragging = false;
+            isResizing = false;
+            isRotating = false;
+        }
+
+        function getRotationAngle(element) {
+            const transform = element.style.transform;
+            const match = transform.match(/rotate\(([^)]+)\)/);
+            if (match && match[1]) {
+                return parseFloat(match[1]);
+            }
+            return 0;
+        }
+
+        // Initialize handles display
+        updateHandles(selectedElement);
+
+    </script>
+</body>
+</html>
